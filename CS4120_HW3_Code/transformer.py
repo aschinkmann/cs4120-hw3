@@ -55,7 +55,7 @@ class Transformer(nn.Module):
 
     def forward(self, indices):
         """
-        :param indices: list of input indicesd
+        :param indices: list of input indices
         :return: A tuple of the softmax log probabilities (should be a 20x3 matrix) and a list of the attention
         maps you use in your layers (can be variable length, but each should be a 20x20 matrix)
         """
@@ -163,7 +163,7 @@ def train_classifier(args, train, dev):
     vocab_size = 27
     num_positions = 20
     num_classes = 3
-    num_transformer_layers = 1 # will change to try w/ more later 
+    num_transformer_layers = 4 # 1 # will change to try w/ more later 
     d_model = 100 # debug tips says try 100 or less so thats what im starting with
     d_internal = 100
 
