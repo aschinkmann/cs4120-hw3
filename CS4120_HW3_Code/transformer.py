@@ -39,7 +39,18 @@ class Transformer(nn.Module):
         :param num_layers: number of TransformerLayers to use; can be whatever you want
         """
         super().__init__()
-        raise Exception("Implement me")
+
+        # Embedding layer:
+        self.embedding = nn.Embedding(vocab_size, d_model)
+
+        # Positional encoding (blank for now):
+
+        # Transformer layers (start with num_layers = 1, will try w more later):
+        self.transformer_layers = nn.ModuleList([TransformerLayer(d_model, d_internal) for _ in range(num_layers)])
+
+        # Linear and softmax layers:
+        self.linear_layer = nn.Linear(d_model, num_classes) # classify 0, 1, or 2
+        self.softmax = nn.LogSoftmax(dim=-1)
 
     def forward(self, indices):
         """
