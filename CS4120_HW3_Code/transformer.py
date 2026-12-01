@@ -68,7 +68,7 @@ class Transformer(nn.Module):
         for transformer_layer in self.transformer_layers:
             latest_embeddings, attention_map = transformer_layer(latest_embeddings)
             attention_maps.append(attention_map)
-            
+
         # Linear layer:
         linear_output = self.linear_layer(latest_embeddings)
         log_probs = self.softmax(linear_output)
@@ -159,16 +159,20 @@ class PositionalEncoding(nn.Module):
 
 # This is a skeleton for train_classifier: you can implement this however you want
 def train_classifier(args, train, dev):
-    raise Exception("Not fully implemented yet")
+    vocab_size = 27
+    num_positions = 20
+    num_classes = 3
+    num_transformer_layers = 1 # will change to try w/ more later 
+    d_model = 100 # debug tips says try 100 or less so thats what im starting with
+    d_internal = 100
 
-    # The following code DOES NOT WORK but can be a starting point for your implementation
     # Some suggested snippets to use:
-    model = Transformer(...)
+    model = Transformer(vocab_size, num_positions, d_model, d_internal, num_classes, num_transformer_layers)
     model.zero_grad()
     model.train()
     optimizer = optim.Adam(model.parameters(), lr=1e-4)
-
     num_epochs = 10
+    
     for t in range(0, num_epochs):
         loss_this_epoch = 0.0
         random.seed(t)
@@ -177,11 +181,16 @@ def train_classifier(args, train, dev):
         random.shuffle(ex_idxs)
         loss_fcn = nn.NLLLoss()
         for ex_idx in ex_idxs:
-            loss = loss_fcn(...) # TODO: Run forward and compute loss
-            # model.zero_grad()
-            # loss.backward()
-            # optimizer.step()
+            # get the example sentence tensor, pass it through
+            ex = train[ex_idx]
+            log_probs, attn_maps = model.forward(ex.input_tensor)
+            loss = loss_fcn(log_probs, ex.output_tensor)
+            model.zero_grad()
+            loss.backward()
+            optimizer.step()
             loss_this_epoch += loss.item()
+        
+        print(f"Epoch {t} | Loss: {loss.item()}")
     model.eval()
     return model
 
