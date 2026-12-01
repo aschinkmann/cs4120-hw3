@@ -43,7 +43,8 @@ class Transformer(nn.Module):
         # Embedding layer:
         self.embedding = nn.Embedding(vocab_size, d_model)
 
-        # Positional encoding (blank for now):
+        # Positional Encodings:
+        self.positional_encoding = PositionalEncoding(d_model, num_positions)
 
         # Transformer layers (start with num_layers = 1, will try w more later):
         self.transformer_layers = nn.ModuleList([TransformerLayer(d_model, d_internal) for _ in range(num_layers)])
@@ -54,14 +55,14 @@ class Transformer(nn.Module):
 
     def forward(self, indices):
         """
-
-        :param indices: list of input indices
+        :param indices: list of input indicesd
         :return: A tuple of the softmax log probabilities (should be a 20x3 matrix) and a list of the attention
         maps you use in your layers (can be variable length, but each should be a 20x20 matrix)
         """
         # Embedding layer:
         embeddings = self.embedding(indices)
-        latest_embeddings = embeddings
+        positional_embeddings = self.positional_encoding(embeddings)
+        latest_embeddings = positional_embeddings
         attention_maps = []
 
         # Transformer layers:
