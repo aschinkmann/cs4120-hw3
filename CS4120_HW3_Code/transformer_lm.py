@@ -54,14 +54,37 @@ class UniformLanguageModel(LanguageModel):
 
 
 class NeuralLanguageModel(LanguageModel):
-    def __init__(self):
-        raise Exception("Implement me")
+    def __init__(self, model, vocab_index):
+        self.model = model
+        self.vocab_index = vocab_index
 
     def get_next_char_log_probs(self, context):
-        raise Exception("Implement me")
+        indexed_context = np.array([self.vocab_index.index_of(char) for char in context])
+
+        if len(indexed_context) > 50:
+            indexed_context = indexed_context[-50:]
+
+        with torch.no_grad():
+            log_probs, attention_maps = self.model(torch.tensor(indexed_context))
+
+        return np.array(log_probs[-1])
 
     def get_log_prob_sequence(self, next_chars, context):
-        raise Exception("Implement me")
+        curr_substring = ""
+
+        if context == "":
+            curr_substring += " "
+            
+        total = 0
+
+        for char in next_chars:
+            log_probs = self.get_next_char_log_probs(context + curr_substring)
+            actual = log_probs[self.vocab_index.index_of(char)]
+            total += actual
+            curr_substring += char
+
+        return total
+
 
 
 def train_lm(args, train_text, dev_text, vocab_index):
@@ -72,12 +95,52 @@ def train_lm(args, train_text, dev_text, vocab_index):
     :param vocab_index: an Indexer of the character vocabulary (27 characters)
     :return: a NeuralLanguageModel instance trained on the given data
     """
-    # Your network should take a chunk of indexed characters as input, embed them, put
-    # them through a Transformer, and make predictions from the final layer outputs.
+    # mostly the same as Part 1, some changes though
+    vocab_size = 27
+    chunk_size = 50
+    d_model = 100
+    d_internal = 100
     num_output_classes = 27
+    num_transformer_layers = 4
 
+    indexed_text = np.array([vocab_index.index_of(char) for char in train_text])
+    all_chunks = []
 
-    raise Exception("Implement me")
+    # creating the chunks
+    for i in range(0, len(indexed_text) - chunk_size, chunk_size):
+        chunk_of_chars_idxs = torch.tensor(indexed_text[i : i + chunk_size])
+        answers_idxs = torch.tensor(indexed_text[i + 1 : i + 1 + chunk_size])
+
+        # put together each sequence of characters and the answers, ie the character 
+        # after each chunk's character
+        all_chunks.append((chunk_of_chars_idxs, answers_idxs))
+
+    model = Transformer(vocab_size, chunk_size, d_model, d_internal, num_output_classes, num_transformer_layers)
+    model.zero_grad()
+    model.train()
+    optimizer = optim.Adam(model.parameters(), lr=1e-4)
+    num_epochs = 10
+
+    for i in range(num_epochs):
+        loss_this_epoch = 0
+        random.shuffle(all_chunks)
+        loss_fcn = nn.NLLLoss()
+
+        for char_seq_idxs, answer_idxs in all_chunks:
+            log_probs, attn_maps = model.forward(char_seq_idxs)
+            loss = loss_fcn(log_probs, answer_idxs)
+            model.zero_grad()
+            loss.backward()
+            optimizer.step()
+            loss_this_epoch += loss.item()
+        
+        print(f"Epoch {i} | Loss: {loss.item()}")
+
+    model.eval()
+
+    neural_lang_model = NeuralLanguageModel(model, vocab_index)
+    return neural_lang_model
+
 
 
 
