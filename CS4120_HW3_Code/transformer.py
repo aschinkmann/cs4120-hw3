@@ -59,7 +59,21 @@ class Transformer(nn.Module):
         :return: A tuple of the softmax log probabilities (should be a 20x3 matrix) and a list of the attention
         maps you use in your layers (can be variable length, but each should be a 20x20 matrix)
         """
-        raise Exception("Implement me")
+        # Embedding layer:
+        embeddings = self.embedding(indices)
+        latest_embeddings = embeddings
+        attention_maps = []
+
+        # Transformer layers:
+        for transformer_layer in self.transformer_layers:
+            latest_embeddings, attention_map = transformer_layer(latest_embeddings)
+            attention_maps.append(attention_map)
+            
+        # Linear layer:
+        linear_output = self.linear_layer(latest_embeddings)
+        log_probs = self.softmax(linear_output)
+
+        return log_probs, attention_maps
 
 
 # Your implementation of the Transformer layer goes here. It should take vectors and return the same number of vectors
