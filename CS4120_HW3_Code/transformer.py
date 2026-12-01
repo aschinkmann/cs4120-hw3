@@ -62,10 +62,41 @@ class TransformerLayer(nn.Module):
         should both be of this length.
         """
         super().__init__()
-        raise Exception("Implement me")
+
+        # Self attention step 0:
+        self.W_q = nn.Linear(d_model, d_internal)
+        self.W_k = nn.Linear(d_model, d_internal) 
+        self.W_v = nn.Linear(d_model, d_model)
+
+        # Feedforward step 0 (decided to do 5*d_model based off lecture slide):
+        self.W_1 = nn.Linear(d_model, 5*d_model)
+        self.W_2 = nn.Linear(5*d_model, d_model)
+        self.relu = nn.ReLU()
 
     def forward(self, input_vecs):
-        raise Exception("Implement me")
+        # Self attention step 1 (Define keys, queries, and values for all words in a sequence):
+        Q = self.W_q(input_vecs)
+        K = self.W_k(input_vecs)
+        V = self.W_v(input_vecs)
+
+        # Self attention step 2, 3, 4 (normalized DP between Query and Keys, normalize via Softmax, weighted sum of values):
+        qk_t = Q @ K.transpose(-2, -1)
+        denominator = K.shape[-1] ** 0.5
+        scores =  qk_t / denominator
+        normalize_scores = torch.softmax(scores, dim=-1)
+        self_attention_qkv = normalize_scores @ V
+
+        # 2 Residual connection 
+        z = input_vecs + self_attention_qkv
+
+        # 3 Linear Layer (3.1 Linear layer, 3.2 Nonlinearity, 3.3 Linear layer)
+        ffnn_z = self.W_1(z)
+        ffnn_z = self.relu(ffnn_z)
+        ffnn_z = self.W_2(ffnn_z)
+
+        # 4 Final residual connection 
+        y = z + ffnn_z
+        return y, normalize_scores
 
 
 # Implementation of positional encoding that you can use in your network
